@@ -1,0 +1,356 @@
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(admin-vietnamese.woff2) format('woff2');
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(admin-latin-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-0101, U+0104-010F, U+0112-0127, U+012A-0167, U+016A-01A0, U+1E00-1E9F;
+}
+@font-face {
+  font-family: Manrope;
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url(admin-latin.woff2) format('woff2');
+}
+body {
+  font-family: Manrope, Arial, sans-serif;
+  background: #faf8ef;
+}
+.hero {
+  height: clamp(650px, 85svh, 980px);
+  margin: 12px;
+}
+.hero:before {
+  background:
+    linear-gradient(90deg, #071f16bf, transparent 75%),
+    linear-gradient(#10241555, transparent 32%);
+}
+.copy {
+  top: 51%;
+}
+.copy .pill {
+  background: #e6f2ba;
+  color: #173f2b;
+}
+.taste {
+  margin-left: 24px;
+  border-bottom: 1px solid #fff9;
+  padding: 6px 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.feature {
+  box-shadow: 0 10px 30px #11261b28;
+}
+aside {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 22px 0 32px;
+  margin: 0 5%;
+  border-bottom: 1px solid #193e2c33;
+  font-size: 14px;
+  font-weight: 600;
+}
+aside span:before {
+  content: '✦';
+  color: #879751;
+  margin-right: 14px;
+}
+#menu > .label {
+  color: #78864c;
+  margin-bottom: 16px;
+}
+#menu h2 {
+  margin: 0;
+}
+.tabs {
+  margin: 32px 0;
+}
+.tabs button {
+  font-weight: 600;
+  font-size: 14px;
+}
+.item {
+  padding: 10px 10px 20px;
+  background: #fffef8;
+  border: 1px solid #24473419;
+  border-radius: 28px;
+}
+.item:hover {
+  opacity: 1;
+  transform: translateY(-5px);
+  box-shadow: 0 14px 32px #23362214;
+}
+.item .photo {
+  border-radius: 20px;
+}
+.item .row {
+  padding: 16px 8px 0;
+  font-weight: 700;
+}
+.item h3 {
+  margin: 5px 0 10px;
+}
+.item small {
+  color: #73804a;
+}
+.floating {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  box-shadow: 0 5px 24px #173f2b44;
+  display: none;
+  width: 54px;
+  height: 54px;
+}
+.floating.visible {
+  display: flex;
+}
+.page-card::backdrop {
+  background: #091e18aa;
+}
+.page-card input:focus {
+  outline: 2px solid #668b57;
+}
+.page-card .pill + .pill,
+form + .pill {
+  background: #e5ebd7;
+  color: #173f2b;
+}
+form label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+[role='alert'] {
+  color: #a63620;
+}
+@media (max-width: 1050px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .hero {
+    height: calc(100svh - 14px);
+    min-height: 680px;
+    margin: 7px;
+  }
+  .hero:before {
+    background: linear-gradient(#102b1b 30%, transparent 57%);
+  }
+  .copy {
+    top: 14%;
+  }
+  .taste {
+    margin-left: 12px;
+    font-size: 12px;
+  }
+  .copy .pill {
+    font-size: 13px;
+    padding: 12px 15px;
+  }
+  aside {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 18px 0;
+  }
+  aside span:before {
+    margin-right: 6px;
+  }
+  .item {
+    padding: 6px 6px 13px;
+    border-radius: 19px;
+  }
+  .item .photo {
+    border-radius: 14px;
+  }
+  .item .row {
+    padding: 10px 3px 0;
+    position: relative;
+  }
+  .item .circle {
+    position: absolute;
+    bottom: -4px;
+    right: 0;
+  }
+  .item small {
+    letter-spacing: 1px;
+    font-size: 9px;
+  }
+  .item h3 {
+    font-size: 18px;
+  }
+  .tabs {
+    margin: 15px 0 20px;
+  }
+  .floating {
+    bottom: 15px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+  }
+  footer {
+    padding-right: 70px;
+  }
+}
+
+.access {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 calc(4% + 12px);
+  background: #173f2b;
+  color: #fffbed;
+  height: 38px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.access > * + * {
+  border-left: 1px solid #ffffff68;
+  margin-left: 16px;
+  padding-left: 16px;
+}
+.access > *:hover {
+  color: #e6f2ba;
+}
+@media (max-width: 760px) {
+  .access {
+    height: 36px;
+    font-size: 13px;
+    padding: 0 6%;
+  }
+  .hero {
+    height: calc(100svh - 50px);
+  }
+}
+
+.inner {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.inner .hero {
+  height: auto;
+  min-height: 0;
+  background: #173f2b;
+  margin: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.inner header {
+  padding-block: 14px;
+}
+.inner .hero:before,
+.inner .copy,
+.inner .controls,
+.inner .feature,
+.inner aside,
+.inner .floating,
+.inner:not(.catalog) #menu,
+.inner:not(.about) .story {
+  display: none;
+}
+.inner nav a:first-child {
+  background: none;
+  color: inherit;
+}
+.catalog nav a:nth-child(2),
+.about nav button:first-of-type {
+  background: var(--wine);
+  color: var(--milk);
+}
+.inner footer {
+  margin-top: auto;
+}
+.inner #menu {
+  width: 100%;
+}
+.inner .story {
+  margin-block: 48px;
+}
+.page-card:not([hidden]) {
+  display: block;
+  position: static;
+  max-height: none;
+  width: min(760px, 92%);
+  padding: clamp(20px, 4vw, 54px);
+  margin: 40px auto 64px;
+  background: #fffef8;
+  box-shadow: 0 14px 60px #173f2b0d;
+  border: 1px solid #dfe3d5;
+  overflow-wrap: anywhere;
+}
+.page-card #title {
+  font-size: clamp(32px, 4vw, 52px);
+  margin: 22px 0 30px;
+}
+.crumb {
+  display: flex;
+  gap: 10px;
+  color: #607259;
+  font-size: 14px;
+}
+.crumb a {
+  white-space: nowrap;
+  text-decoration: underline;
+}
+.page-card .line {
+  font-size: 15px;
+}
+.page-card .row {
+  flex-wrap: wrap;
+}
+.page-card .pill {
+  justify-content: center;
+}
+.page-card .photo:not(.mini) {
+  max-width: 100%;
+  margin-top: 0;
+}
+.page-card:has(#content > .photo) {
+  width: min(1060px, 92%);
+}
+.page-card #content:has(> .photo) {
+  display: flow-root;
+}
+@media (min-width: 760px) {
+  .page-card #content > .photo {
+    float: left;
+    width: 45%;
+    margin-right: 6%;
+  }
+  .page-card #content:has(> .photo) .pill {
+    width: 49%;
+    margin-top: 28px;
+  }
+}
+@media (max-width: 540px) {
+  .page-card:not([hidden]) {
+    margin-block: 20px 36px;
+    padding: 16px;
+  }
+  .page-card .line {
+    font-size: 13px;
+  }
+  .page-card .row {
+    gap: 6px;
+  }
+  .page-card .mini {
+    width: 36px;
+  }
+}

@@ -62,7 +62,7 @@ function draftEditor(value) {
     field('Giới hạn lượt dùng', 'limit', 'number', 'required min="1"') +
     field('Ngày bắt đầu', 'start', 'date') +
     field('Ngày kết thúc', 'end', 'date')
-  modal(
+  detailPage(
     isTea ? 'Bản nháp sản phẩm' : 'Bản nháp voucher',
     `<form id="draft" data-id="${value}">
     ${field(isTea ? 'Mã sản phẩm' : 'Mã voucher', 'code', 'text', 'required pattern="[a-zA-Z0-9_]{2,32}"')}
@@ -77,7 +77,7 @@ function editDrafts(mutator) {
   mutator(rows)
   localStorage.setItem(draftKey(), JSON.stringify(rows))
   dialog.close()
-  render()
+  finishDetail()
 }
 function saveDraft(id, fields) {
   const row = Object.fromEntries(fields)

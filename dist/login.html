@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Đăng nhập | Lá Mây</title>
+    <link rel="stylesheet" href="login.css" />
+  </head>
+  <body>
+    <main>
+      <section>
+        <a href="/" class="logo" style="color:inherit;text-decoration:none">
+          <svg viewBox="0 0 44 44">
+            <path
+              d="M20 37C3 38 1 22 2 15Q20 15 20 33L8 21ZM22 32Q17 9 41 4Q44 28 24 32L35 12Z"
+            /></svg
+          >Lá Mây
+        </a>
+        <div class="caption">
+          <small>TRÀ TÚI LỌC LÁ MÂY</small>
+          <p>Một chút lá,<br /><em>một trời bình yên.</em></p>
+        </div>
+      </section>
+      <article>
+        <form>
+          <small>TÀI KHOẢN LÁ MÂY</small>
+          <h1>Đăng nhập</h1>
+          <p id="intro">Chào bạn, mời bạn trở lại với Lá Mây.</p>
+          <label for="login">Email hoặc tên đăng nhập</label>
+          <input
+            id="login"
+            name="login"
+            placeholder="Nhập email hoặc tên đăng nhập"
+            required
+            autocomplete="username"
+            maxlength="128"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <label for="password">Mật khẩu</label>
+          <div class="password">
+            <input
+              type="password"
+              name="password"
+              id="password"
+              required
+              maxlength="128"
+              autocomplete="current-password"
+              placeholder="Nhập mật khẩu"
+            /><button type="button" id="eye" aria-label="Hiện mật khẩu">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                <path d="M2 12Q12 -4 22 12Q12 28 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                <path id="slash" d="M4 3L20 21" visibility="hidden" />
+              </svg>
+            </button>
+          </div>
+          <div id="error" role="alert"></div>
+          <button id="submit">Đăng nhập</button>
+          <div class="switch">
+            <span>Chưa có tài khoản?</span>
+            <button type="button" id="toggle">Đăng ký ngay</button>
+          </div>
+        </form>
+      </article>
+    </main>
+    <script src="login.js"></script>
+  </body>
+</html>

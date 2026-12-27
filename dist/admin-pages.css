@@ -361,3 +361,10 @@ dialog select {
 button.item span:last-child {
   margin-left: auto;
 }
+
+.detail-body{max-width:780px;margin:2rem auto;line-height:1.6}
+.detail-body p{margin:1rem 0;overflow-wrap:anywhere}
+.detail-body label{display:grid;gap:8px;font-weight:650;margin:16px 0}
+.detail-body input,.detail-body select{border-radius:16px;padding:13px 14px;background:var(--solid);width:100%;min-width:0;color:inherit}
+.detail-body .details{margin-top:18px}
+.subpage .heading{flex-wrap:wrap;gap:12px}

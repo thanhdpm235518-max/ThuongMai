@@ -7,7 +7,12 @@ const day = (offset) => {
   date.setDate(date.getDate() - offset)
   return date.toLocaleDateString('vi-VN')
 }
-const blank = () => ({ orders: [], stock: tea.map(() => 30), cart: tea.map(() => 0), coupon: false })
+const blank = () => ({
+  orders: [],
+  stock: tea.map(() => 30),
+  cart: tea.map(() => 0),
+  coupon: false,
+})
 const keys = { shop: 'lamayTea', sample: 'lamayAdminDemo' }
 const modes = { shop: 'Đơn từ cửa hàng', sample: 'Dữ liệu mẫu' }
 const categories = ['Trà hoa', 'Trà thảo mộc', 'Trà trái cây', 'Hộp quà']
@@ -28,14 +33,35 @@ const norm = (s) =>
 const sources = Object.keys(keys)
 let mode = sessionStorage.getItem('adminMode')
 let data
-function loadData() {
-  if (!sources.includes(mode))
-    mode = JSON.parse(localStorage.getItem(keys.shop) || 'null')?.orders.length ? 'shop' : 'sample'
+async function storeRequest(body) {
+  const res = await fetch(
+    '/api/admin',
+    body
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      : {},
+  )
+  if([401,403].includes(res.status))location.replace('/login.html')
+  const result = await res.json()
+  if (!res.ok) throw Error(result.error)
+  data = { ...blank(), ...result }
+}
+async function loadData() {
+  if (!sources.includes(mode)) mode = 'shop'
+  if (mode === 'shop') return storeRequest()
   const raw = localStorage.getItem(keys[mode])
   data = raw ? JSON.parse(raw) : mode === 'shop' ? blank() : samples()
-  if (!Array.isArray(data.orders) || !Array.isArray(data.stock) || !Array.isArray(data.cart))
+  if (
+    !Array.isArray(data.orders) ||
+    !Array.isArray(data.stock) ||
+    !Array.isArray(data.cart)
+  )
     throw Error('Dữ liệu không đúng định dạng.')
-  if (!raw && mode === 'sample') localStorage.setItem(keys.sample, JSON.stringify(data))
+  if (!raw && mode === 'sample')
+    localStorage.setItem(keys.sample, JSON.stringify(data))
 }
 // Re-read before mutating so a checkout in another tab cannot be overwritten by a stale dialog.
 function changeData(mutate) {
@@ -76,11 +102,17 @@ function filterOrders(filter) {
   const [start, end] = period(filter)
   return data.orders.filter((order) => {
     const date = dateKey(order.date)
-    return date >= start && date <= end && (filter.status < 0 || order.status === filter.status)
+    return (
+      date >= start &&
+      date <= end &&
+      (filter.status < 0 || order.status === filter.status)
+    )
   })
 }
 const buyer = (order) =>
-  order.customer?.name || order.customerName || (mode === 'shop' ? 'Thành viên dùng thử' : '')
+  order.customer?.name ||
+  order.customerName ||
+  (mode === 'shop' ? 'Thành viên dùng thử' : '')
 function matches(order, q) {
   return (
     !q ||
@@ -99,6 +131,8 @@ function stats(orders) {
 }
 function advance(index, expected) {
   const id = data.orders[index].id
+  if (mode === 'shop')
+    return storeRequest({ action: 'advance', id, status: expected })
   changeData((fresh) => {
     const order = fresh.orders.find((o) => o.id === id)
     if (!order || order.status !== expected || ![0, 1].includes(expected))
@@ -107,17 +141,36 @@ function advance(index, expected) {
   })
 }
 function adjustStock(i, quantity, note) {
+  if (mode === 'shop')
+    return storeRequest({
+      action: 'stock',
+      i,
+      quantity,
+      note,
+      old: data.stock[i],
+    })
   let log
   changeData((fresh) => {
     const old = fresh.stock[i]
-    if (old !== data.stock[i]) throw Error('Tồn kho vừa thay đổi. Vui lòng mở lại.')
-    if (!Number.isInteger(quantity) || quantity < fresh.cart[i] || quantity > 99999)
+    if (old !== data.stock[i])
+      throw Error('Tồn kho vừa thay đổi. Vui lòng mở lại.')
+    if (
+      !Number.isInteger(quantity) ||
+      quantity < fresh.cart[i] ||
+      quantity > 99999
+    )
       throw Error('Tồn kho phải từ ' + fresh.cart[i] + ' đến 99.999 hộp.')
     if (quantity === old) throw Error('Số lượng tồn chưa thay đổi.')
     const logKey = 'lamayInventoryLog:' + mode
     const history = JSON.parse(localStorage.getItem(logKey) || '[]')
     fresh.stock[i] = quantity
-    history.unshift({ date: new Date().toLocaleString('vi-VN'), i, old, quantity, note })
+    history.unshift({
+      date: new Date().toLocaleString('vi-VN'),
+      i,
+      old,
+      quantity,
+      note,
+    })
     // Commit the stock first. Only the admin reads this optional local audit trail.
     log = { logKey, history }
   })

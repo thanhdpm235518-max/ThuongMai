@@ -25,9 +25,11 @@ function popup(el, html, above = false) {
   popover.hidden = false
   const rect = el.getBoundingClientRect()
   const left = el.closest('nav') ? rect.right + 20 : rect.left
-  popover.style.left = Math.max(10, Math.min(innerWidth - popover.offsetWidth - 10, left)) + 'px'
+  popover.style.left =
+    Math.max(10, Math.min(innerWidth - popover.offsetWidth - 10, left)) + 'px'
   const top = above ? rect.top - popover.offsetHeight - 9 : rect.bottom + 9
-  popover.style.top = Math.max(8, Math.min(top, innerHeight - popover.offsetHeight - 8)) + 'px'
+  popover.style.top =
+    Math.max(8, Math.min(top, innerHeight - popover.offsetHeight - 8)) + 'px'
 }
 function modal(title, html) {
   hidePopup()
@@ -48,20 +50,89 @@ function notice(message) {
 }
 function customDates() {
   const [start, end] = period(draft)
-  modal(
+  detailPage(
     'Khoảng thời gian',
     `<form id="dates">
     <label>Từ ngày<input required type="date" name="start" value="${iso(start)}" max="${iso(dateKey(day(0)))}"></label>
     <label>Đến ngày<input required type="date" name="end" value="${iso(end)}" max="${iso(dateKey(day(0)))}"></label>
-    <button class="primary details">Chọn khoảng ngày</button></form>`
+    <button class="primary details">Chọn khoảng ngày</button></form>`,
   )
 }
 function sourceDialog() {
-  modal(
+  detailPage(
     'Nguồn dữ liệu',
-    `<p>Đơn và kho chỉ lưu trên trình duyệt này. Mỗi nguồn có dữ liệu riêng.</p>
-    ${sources.map((k) => button(modes[k] + (k === mode ? icon('Check') : ''), 'switch', k, 'control details')).join('')}`
+    `<p>Đơn cửa hàng được lưu trong SQLite. Mỗi nguồn có dữ liệu riêng.</p>
+    ${sources.map((k) => button(modes[k] + (k === mode ? icon('Check') : ''), 'switch', k, 'control details')).join('')}`,
   )
+}
+function pageURL(key, q = '') {
+  const params = new URLSearchParams({ page: key })
+  if (q) params.set('q', q)
+  return '/admin.html?' + params
+}
+function visit(url) {
+  if (location.pathname + location.search !== url)
+    history.pushState(null, '', url)
+}
+function detailPage(title, html) {
+  hidePopup()
+  document.body.classList.remove('home', 'menu-open')
+  $('#filters').replaceChildren()
+  $('main').innerHTML =
+    `<section class="workspace glass subpage" tabindex="-1"><div class="line heading"><h1>${esc(title)}</h1>${button(icon('ArrowLeft') + pages[page][1], 'go', page, 'control')}</div><div class="detail-body">${html}</div></section>`
+  document.title = title + ' | Lá Mây Admin'
+  $('.workspace').focus({ preventScroll: true })
+}
+function openDetail(type, value = '', push = true) {
+  const url = new URL(location.href)
+  url.searchParams.set('page', page)
+  url.searchParams.set('view', type)
+  url.searchParams.set('id', value)
+  url.searchParams.set('mode', mode)
+  if (push) visit(url.pathname + url.search)
+  const i = Number(value)
+  if (type === 'order') {
+    const index = data.orders.findIndex((o) => String(o.id) === String(value))
+    if (index >= 0) return showOrder(index)
+  }
+  if (type === 'product' && Number.isInteger(i) && products[i])
+    return productCard(i)
+  if (type === 'stock' && Number.isInteger(i) && products[i])
+    return productCard(i, true)
+  if (type === 'history') return stockHistory()
+  if (type === 'dates' && page === 'home') return customDates()
+  if (type === 'source') return sourceDialog()
+  if (
+    type === 'compose' &&
+    ['products', 'deals'].includes(page) &&
+    (value === '' || (Number.isInteger(i) && readDrafts()[i]))
+  )
+    return draftEditor(value === '' ? -1 : i)
+  detailPage('Không tìm thấy dữ liệu', '<p>Vui lòng quay lại danh sách.</p>')
+}
+function restorePage() {
+  const params = new URLSearchParams(location.search)
+  const key = params.get('page')
+  page = Object.hasOwn(pages, key) ? key : 'home'
+  query = params.get('q') || ''
+  orderFilter = { ...defaults, time: 'all' }
+  category = ''
+  lowOnly = false
+  current = 1
+  render()
+  if (params.has('view')) {
+    if (params.get('mode') !== mode)
+      return detailPage(
+        'Nguồn dữ liệu khác',
+        button('Chọn nguồn dữ liệu', 'source'),
+      )
+    openDetail(params.get('view'), params.get('id') || '', false)
+  }
+}
+function finishDetail() {
+  if (location.search.includes('view='))
+    history.replaceState(null, '', pageURL(page, query))
+  render()
 }
 function render() {
   clearTimeout(debounce)
@@ -74,6 +145,7 @@ function render() {
   document.title = pages[page][1] + ' | Lá Mây Admin'
 }
 function go(to, q = '', filter = { ...defaults, time: 'all' }) {
+  visit(pageURL(to, q))
   if (to === 'orders') orderFilter = filter
   if (dialog.open) dialog.close()
   document.body.classList.remove('menu-open')
@@ -96,15 +168,15 @@ function refresh() {
   $('#results').innerHTML = pageView()
   $('.workspace').scrollTop = 0
 }
-function setSource(next) {
+async function setSource(next) {
   const previous = mode
   try {
     mode = next
-    loadData()
+    await loadData()
     sessionStorage.setItem('adminMode', next)
   } catch (e) {
     mode = previous
-    loadData()
+    await loadData()
     throw e
   }
   go(page)
@@ -119,7 +191,9 @@ function theme() {
 function suggest(input) {
   const term = norm(input.value)
   if (!term) return hidePopup()
-  const matchesFound = data.orders.filter((order) => matches(order, term)).slice(0, 4)
+  const matchesFound = data.orders
+    .filter((order) => matches(order, term))
+    .slice(0, 4)
   popup(
     input.closest('form'),
     matchesFound.length
@@ -134,19 +208,19 @@ function suggest(input) {
                 money(o.sum),
               'order',
               data.orders.indexOf(o),
-              'suggest'
-            )
+              'suggest',
+            ),
           )
           .join('')
       : button('Xem kết quả tìm kiếm', 'results', input.value),
-    true
+    true,
   )
 }
 function openResults(q) {
   go('orders', q)
 }
 const actions = {
-  compose: (v) => draftEditor(v === '' ? -1 : +v),
+  compose: (v) => openDetail('compose', v),
   flip: (v) =>
     editDrafts((rows) => {
       rows[+v].active = !rows[+v].active
@@ -155,15 +229,20 @@ const actions = {
   removeDraft: (v) => editDrafts((rows) => rows.splice(+v, 1)),
   go: (key) => go(key),
   menu: () => document.body.classList.toggle('menu-open'),
-  more: (_, el) => popup(el, ['customers', 'deals', 'reports', 'settings'].map(navItem).join(''), true),
+  more: (_, el) =>
+    popup(
+      el,
+      ['customers', 'deals', 'reports', 'settings'].map(navItem).join(''),
+      true,
+    ),
   theme,
-  source: sourceDialog,
+  source: () => openDetail('source'),
   switch: setSource,
   close: () => dialog.close(),
   choices: (type, el) => popup(el, choiceList(type)),
   select: (v) => {
     const [kind, key] = v.split(':')
-    if (key === 'custom') return customDates()
+    if (key === 'custom') return openDetail('dates')
     draft[kind] = kind === 'status' ? Number(key) : key
     filterBar()
     $('[data-value="' + kind + '"]').focus()
@@ -179,7 +258,8 @@ const actions = {
   },
   results: openResults,
   status: (v) => go('orders', '', { ...applied, status: +v }),
-  date: (v) => go('orders', '', { ...applied, time: 'custom', start: +v, end: +v }),
+  date: (v) =>
+    go('orders', '', { ...applied, time: 'custom', start: +v, end: +v }),
   clearTime: () => {
     orderFilter.time = 'all'
     current = 1
@@ -190,32 +270,33 @@ const actions = {
     $('#results').innerHTML = pageView()
     $('.workspace').scrollTop = 0
   },
-  order: (v) => showOrder(+v),
-  advance: (v) => {
+  order: (v) => openDetail('order', data.orders[+v].id),
+  advance: async (v) => {
     const [idx, status] = v.split(':').map(Number)
-    advance(idx, status)
+    await advance(idx, status)
     dialog.close()
-    render()
-    notice('Đã cập nhật đơn hàng trên trình duyệt này.')
+    finishDetail()
+    notice('Đã cập nhật đơn hàng.')
   },
-  product: (v) => productCard(+v),
-  stock: (v) => productCard(+v, true),
-  history: stockHistory,
+  product: (v) => openDetail('product', v),
+  stock: (v) => openDetail('stock', v),
+  history: () => openDetail('history'),
 }
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const target = e.target.closest('[data-action]')
   const same = target === anchor
   clearTimeout(debounce)
   if (!popover.hidden) hidePopup()
-  if (!e.target.closest('nav,.mobile-menu,.scrim')) document.body.classList.remove('menu-open')
+  if (!e.target.closest('nav,.mobile-menu,.scrim'))
+    document.body.classList.remove('menu-open')
   if (!target || same) return
   try {
-    actions[target.dataset.action](target.dataset.value, target)
+    await actions[target.dataset.action](target.dataset.value, target)
   } catch (err) {
     notice(err.message)
   }
 })
-document.addEventListener('submit', (e) => {
+document.addEventListener('submit', async (e) => {
   e.preventDefault()
   const form = e.target,
     fields = new FormData(form)
@@ -225,22 +306,26 @@ document.addEventListener('submit', (e) => {
     if (form.id === 'dates') {
       const start = +fields.get('start').replaceAll('-', ''),
         end = +fields.get('end').replaceAll('-', '')
-      if (start > end) throw Error('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
+      if (start > end)
+        throw Error('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
       draft = { ...draft, start, end, time: 'custom' }
-      dialog.close()
-      filterBar()
+      finishDetail()
     }
     if (form.id === 'stock') {
-      const log = adjustStock(+form.dataset.id, Number(fields.get('qty')), fields.get('note').trim())
+      const log = await adjustStock(
+        +form.dataset.id,
+        Number(fields.get('qty')),
+        fields.get('note').trim(),
+      )
       dialog.close()
-      render()
+      finishDetail()
       try {
-        localStorage.setItem(log.logKey, JSON.stringify(log.history))
+        if (log) localStorage.setItem(log.logKey, JSON.stringify(log.history))
       } catch {
         notice('Đã lưu tồn kho nhưng không lưu được nhật ký.')
         return
       }
-      notice('Đã lưu tồn kho trên trình duyệt này.')
+      notice('Đã lưu tồn kho.')
     }
   } catch (err) {
     notice(err.message)
@@ -254,6 +339,7 @@ document.addEventListener('input', (e) => {
     if (!el.isConnected || document.activeElement !== el) return
     if (el.id === 'query') {
       query = el.value
+      history.replaceState(null, '', pageURL(page, query))
       const cursor = el.selectionStart
       refresh()
       const replacement = $('#query')
@@ -284,29 +370,39 @@ document.addEventListener('keydown', (e) => {
   if (!popover.hidden && e.key === 'ArrowDown') {
     e.preventDefault()
     const buttons = Array.from(popover.querySelectorAll('button:enabled'))
-    buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length]?.focus()
+    buttons[
+      (buttons.indexOf(document.activeElement) + 1) % buttons.length
+    ]?.focus()
   }
 })
 window.addEventListener('resize', hidePopup)
 document.addEventListener('focusin', (e) => {
-  if (!popover.hidden && !popover.contains(e.target) && !anchor?.contains(e.target)) hidePopup()
+  if (
+    !popover.hidden &&
+    !popover.contains(e.target) &&
+    !anchor?.contains(e.target)
+  )
+    hidePopup()
 })
 dialog.addEventListener('click', (e) => {
   const rect = dialog.getBoundingClientRect()
   if (
     e.target === dialog &&
-    (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)
+    (e.clientX < rect.left ||
+      e.clientX > rect.right ||
+      e.clientY < rect.top ||
+      e.clientY > rect.bottom)
   )
     dialog.close()
 })
-function reload() {
+async function reload() {
   try {
     if (dialog.open) dialog.close()
-    loadData()
-    render()
+    await loadData()
+    restorePage()
   } catch (err) {
     $('main').innerHTML =
-      empty('Không đọc được dữ liệu trên trình duyệt này.') + button('Thay nguồn dữ liệu', 'source')
+      empty('Không đọc được dữ liệu.') + button('Thay nguồn dữ liệu', 'source')
     notice(err.message)
   }
 }
@@ -317,8 +413,21 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) reload()
 })
 if (location.protocol === 'file:') $('.shop').href = 'index.html'
-document.body.classList.toggle('night', localStorage.getItem('lamayAdminTheme') === 'night')
+document.body.classList.toggle(
+  'night',
+  localStorage.getItem('lamayAdminTheme') === 'night',
+)
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 reload()
+
+window.addEventListener('focus', () => {
+  if (mode === 'shop' && !dialog.open && !$('.subpage') && !$('#query:focus'))
+    reload()
+})
+
+window.addEventListener('popstate', () => {
+  if (dialog.open) dialog.close()
+  if (data) restorePage()
+})
